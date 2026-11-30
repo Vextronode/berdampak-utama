@@ -32,7 +32,20 @@
     }
 
     $existingThumb = $isEdit ? $project->dashboard_thumbnail : null;
-    $existingSupervisorPhoto = $isEdit ? $project->supervisor_photo_url : null;
+
+    $supervisorRows = old('supervisors');
+    if (!is_array($supervisorRows)) {
+        if ($isEdit && !empty($project->all_supervisors)) {
+            $supervisorRows = array_map(fn ($s) => [
+                'name' => $s['name'] ?? '',
+                'title' => $s['title'] ?? '',
+                'existing_photo' => $s['photo_url'] ?? null,
+            ], $project->all_supervisors);
+        } else {
+            $supervisorRows = [[]];
+        }
+    }
+
     $isPublishedValue = old('is_published', $isEdit ? ($project->is_published ? '1' : '0') : '1');
     $isPublishedBool = filter_var($isPublishedValue, FILTER_VALIDATE_BOOLEAN);
 
@@ -81,8 +94,19 @@
             </div>
 
             <div class="flex flex-col gap-1.5">
-                <label for="project-category" class="font-medium text-xs text-on-surface">Kategori Proyek <span class="text-error">*</span></label>
-                <input id="project-category" name="category" type="text" value="{{ old('category', $project->category ?? '') }}" required placeholder="Contoh: Layanan Tanggap Darurat & Pengaduan" class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
+                <label for="project-program-type" class="font-medium text-xs text-on-surface">Jenis Program <span class="text-error">*</span></label>
+                <select id="project-program-type" name="program_type" required class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:border-primary focus:ring-1 focus:ring-primary shadow-xs cursor-pointer">
+                    @foreach(\App\Models\Project::PROGRAM_TYPES as $typeKey => $typeLabel)
+                        <option value="{{ $typeKey }}" {{ old('program_type', $project->program_type ?? \App\Models\Project::PROGRAM_TYPE_KKN) === $typeKey ? 'selected' : '' }}>
+                            {{ $typeLabel }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="project-category" class="font-medium text-xs text-on-surface">Bidang / Kategori Program <span class="text-error">*</span></label>
+                <input id="project-category" name="category" type="text" value="{{ old('category', $project->category ?? '') }}" required placeholder="Contoh: Digitalisasi Desa, Pemberdayaan UMKM" class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
             </div>
 
             <div class="flex flex-col gap-1.5">
@@ -90,8 +114,8 @@
                 <input id="project-partner" name="partner_name" type="text" value="{{ old('partner_name', $project->partner_name ?? '') }}" required placeholder="Contoh: Pemerintah Desa Cibenda, Kab. Bandung Barat" class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
             </div>
 
-            <div class="flex flex-col gap-1.5">
-                <label for="project-url" class="font-medium text-xs text-on-surface">URL Aplikasi Web Live (Opsional)</label>
+            <div class="flex flex-col gap-1.5 md:col-span-2">
+                <label for="project-url" class="font-medium text-xs text-on-surface">URL Aplikasi / Portal Web (Opsional, kosongkan jika program non-aplikasi)</label>
                 <input id="project-url" name="live_url" type="url" value="{{ old('live_url', $project->live_url ?? '') }}" placeholder="https://sigap.desa-cibenda.id" class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
             </div>
         </div>
@@ -139,15 +163,15 @@
         <div class="flex flex-col gap-4 pt-4 border-t border-outline-variant">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h3 class="font-['Poppins'] font-semibold text-sm text-primary">Fitur Kunci Sistem (Opsional)</h3>
-                    <p class="text-xs text-on-surface-variant">Tambahkan daftar keunggulan fitur aplikasi beserta simbolnya untuk halaman detail proyek.</p>
+                    <h3 class="font-['Poppins'] font-semibold text-sm text-primary">Output &amp; Poin Utama (Opsional)</h3>
+                    <p class="text-xs text-on-surface-variant">Tambahkan daftar output atau capaian utama program beserta simbolnya untuk halaman detail.</p>
                 </div>
                 <button type="button" id="btn-add-feature" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-primary/40 bg-surface text-primary text-xs font-semibold hover:bg-primary-container/25 transition-colors shadow-xs self-start sm:self-auto cursor-pointer whitespace-nowrap">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="12" y1="5" x2="12" y2="19"></line>
                         <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>
-                    <span>Tambah Fitur Kunci</span>
+                    <span>Tambah Poin Output</span>
                 </button>
             </div>
 
@@ -308,8 +332,8 @@
     <section class="bg-surface border border-outline-variant rounded-2xl p-6 lg:p-8 flex flex-col gap-5 shadow-xs">
         <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant pb-4">
             <div>
-                <h2 class="font-['Poppins'] font-semibold text-lg text-primary">4. Pilih Teknologi yang Digunakan</h2>
-                <p class="text-xs text-on-surface-variant">Pilih stack teknologi utama yang akan ditampilkan pada lencana proyek.</p>
+                <h2 class="font-['Poppins'] font-semibold text-lg text-primary">4. Teknologi yang Digunakan (Opsional)</h2>
+                <p class="text-xs text-on-surface-variant">Pilih stack teknologi utama jika program menghasilkan aplikasi/sistem digital. Kosongkan bila program non-aplikasi.</p>
             </div>
             <button type="button" id="btn-open-tech-modal" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-primary text-primary bg-surface text-xs font-semibold hover:bg-primary-container transition-colors shadow-xs self-start sm:self-auto cursor-pointer whitespace-nowrap">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -352,40 +376,69 @@
         </header>
 
         <!-- Dosen Pembimbing Sub-card -->
-        <div class="flex flex-col gap-3">
-            <h3 class="font-['Poppins'] font-semibold text-sm text-primary">Dosen Pembimbing & Penanggung Jawab</h3>
-            <input type="hidden" name="remove_supervisor_photo" id="remove_supervisor_photo_input" value="0">
-            <div class="bg-surface-variant/40 border border-outline-variant rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center gap-4">
-                <div class="relative shrink-0">
-                    <label class="w-20 h-20 rounded-full border-2 border-dashed border-outline-variant bg-surface flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:border-primary hover:text-primary transition-colors cursor-pointer relative overflow-hidden group shadow-xs">
-                        <input type="file" name="supervisor_photo" accept="image/*" class="supervisor-photo-input hidden">
-                        <div class="supervisor-photo-placeholder {{ $existingSupervisorPhoto ? 'hidden' : 'flex' }} flex-col items-center">
-                            <svg class="w-6 h-6 text-outline group-hover:text-primary transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="12" cy="7" r="4"></circle>
-                            </svg>
-                            <span class="text-[10px] font-semibold mt-0.5">Foto</span>
-                        </div>
-                        <img src="{{ $existingSupervisorPhoto ?? '' }}" class="supervisor-photo-preview {{ $existingSupervisorPhoto ? '' : 'hidden' }} w-full h-full object-cover" alt="Preview Dosen">
-                    </label>
-                    <button type="button" id="btn-remove-supervisor-photo" title="Hapus Foto Dosen" class="{{ $existingSupervisorPhoto ? '' : 'hidden' }} absolute -top-1 -right-1 bg-error text-white p-1 rounded-full shadow-xs hover:bg-error/90 transition-colors cursor-pointer">
-                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                        </svg>
-                    </button>
+        <div class="flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-['Poppins'] font-semibold text-sm text-primary">Dosen Pembimbing &amp; Penanggung Jawab</h3>
+                    <p class="text-xs text-on-surface-variant">Tambahkan satu atau lebih dosen pembimbing lapangan / penanggung jawab program.</p>
                 </div>
+                <button type="button" id="btn-add-supervisor" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-primary/40 bg-surface text-primary text-xs font-semibold hover:bg-primary-container/25 transition-colors shadow-xs self-start sm:self-auto cursor-pointer whitespace-nowrap">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>Tambah Dosen Pembimbing</span>
+                </button>
+            </div>
 
-                <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="flex flex-col gap-1">
-                        <label for="supervisor-name" class="font-medium text-xs text-on-surface">Nama Lengkap & Gelar Dosen</label>
-                        <input id="supervisor-name" name="supervisor_name" type="text" value="{{ old('supervisor_name', $project->supervisor_name ?? '') }}" placeholder="Contoh: Dr. Hendra Wijaya, M.Kom." class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
+            <div id="supervisors-container" data-next-index="{{ count($supervisorRows) }}" class="flex flex-col gap-3.5">
+                @foreach ($supervisorRows as $sIdx => $sRow)
+                    @php
+                        $sPhoto = $sRow['existing_photo'] ?? null;
+                    @endphp
+                    <div class="supervisor-row bg-surface-variant/40 hover:bg-surface-variant/70 border border-outline-variant hover:border-primary/40 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center gap-4 relative transition-all duration-150 shadow-xs" data-index="{{ $sIdx }}">
+                        <input type="hidden" name="supervisors[{{ $sIdx }}][existing_photo]" value="{{ $sPhoto }}" class="supervisor-existing-photo">
+                        <input type="hidden" name="supervisors[{{ $sIdx }}][remove_photo]" value="0" class="supervisor-remove-photo-input">
+
+                        <div class="relative shrink-0">
+                            <label class="w-20 h-20 rounded-full border-2 border-dashed border-outline-variant bg-surface flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:border-primary hover:text-primary transition-colors cursor-pointer relative overflow-hidden group shadow-xs">
+                                <input type="file" name="supervisors[{{ $sIdx }}][photo]" accept="image/*" class="supervisor-photo-input hidden">
+                                <div class="supervisor-photo-placeholder {{ $sPhoto ? 'hidden' : 'flex' }} flex-col items-center">
+                                    <svg class="w-6 h-6 text-outline group-hover:text-primary transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="12" cy="7" r="4"></circle>
+                                    </svg>
+                                    <span class="text-[10px] font-semibold mt-0.5">Foto</span>
+                                </div>
+                                <img src="{{ $sPhoto ?? '' }}" class="supervisor-photo-preview {{ $sPhoto ? '' : 'hidden' }} w-full h-full object-cover" alt="Preview Dosen">
+                            </label>
+                            <button type="button" title="Hapus Foto Dosen" class="btn-remove-supervisor-photo {{ $sPhoto ? '' : 'hidden' }} absolute -top-1 -right-1 bg-error text-white p-1 rounded-full shadow-xs hover:bg-error/90 transition-colors cursor-pointer">
+                                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="flex flex-col gap-1">
+                                <label class="font-medium text-xs text-on-surface">Nama Lengkap &amp; Gelar Dosen</label>
+                                <input name="supervisors[{{ $sIdx }}][name]" type="text" value="{{ $sRow['name'] ?? '' }}" placeholder="Contoh: Dr. Hendra Wijaya, M.Kom." class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <label class="font-medium text-xs text-on-surface">Jabatan / Peran Dosen</label>
+                                <input name="supervisors[{{ $sIdx }}][title]" type="text" value="{{ $sRow['title'] ?? '' }}" placeholder="Contoh: Dosen Pembimbing Lapangan" class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-remove-supervisor absolute top-3 right-3 md:relative md:top-auto md:right-auto p-2 text-outline hover:text-error hover:bg-error-container/40 rounded-xl transition-colors shrink-0 self-start md:self-center cursor-pointer" title="Hapus Dosen Pembimbing">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
                     </div>
-                    <div class="flex flex-col gap-1">
-                        <label for="supervisor-title" class="font-medium text-xs text-on-surface">Jabatan / Peran Dosen</label>
-                        <input id="supervisor-title" name="supervisor_title" type="text" value="{{ old('supervisor_title', $project->supervisor_title ?? '') }}" placeholder="Contoh: Dosen Pembimbing Lapangan" class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
-                    </div>
-                </div>
+                @endforeach
             </div>
         </div>
 

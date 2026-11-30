@@ -46,7 +46,7 @@ class ApanelProjectCreateTest extends TestCase
         $response->assertSee('1. Informasi Umum');
         $response->assertSee('2. Deskripsi Proyek');
         $response->assertSee('3. Tangkapan Layar Dashboard Utama');
-        $response->assertSee('4. Pilih Teknologi yang Digunakan');
+        $response->assertSee('4. Teknologi yang Digunakan (Opsional)');
         $response->assertSee('5. Tim Pengembang');
         $response->assertSee('Publikasikan Proyek Sekarang');
         $response->assertSee('Simpan sebagai Draft');
@@ -86,6 +86,7 @@ class ApanelProjectCreateTest extends TestCase
             'title' => 'SIGAP Proyek Baru',
             'slug' => '/projek/sigap',
             'year' => 2026,
+            'program_type' => 'kkn-tematik',
             'category' => 'Layanan Tanggap Darurat & Pengaduan',
             'partner_name' => 'Desa Cibenda',
             'summary' => 'Deskripsi singkat proyek',
@@ -113,6 +114,7 @@ class ApanelProjectCreateTest extends TestCase
             'title' => 'SIGAP - Sistem Tanggap Darurat',
             'slug' => '/projek/sigap-tanggap-darurat',
             'year' => 2026,
+            'program_type' => 'kkn-tematik',
             'category' => 'Layanan Tanggap Darurat & Pengaduan',
             'partner_name' => 'Pemerintah Desa Cibenda, Bandung Barat',
             'live_url' => 'https://sigap.desa-cibenda.id',
@@ -220,7 +222,7 @@ class ApanelProjectCreateTest extends TestCase
         $detailResponse->assertSee('Sosialisasi aplikasi kepada warga');
         $detailResponse->assertSee('Angkatan 2023');
         $detailResponse->assertSee('Laravel');
-        $detailResponse->assertSee('Fitur Kunci Sistem');
+        $detailResponse->assertSee('Output & Poin Utama');
         $detailResponse->assertSee('Tombol Darurat Real-Time');
         $detailResponse->assertSee('Pemetaan Lokasi Insiden');
     }
@@ -232,6 +234,7 @@ class ApanelProjectCreateTest extends TestCase
                 'title' => "Proyek {$expected}",
                 'slug' => $input,
                 'year' => 2026,
+                'program_type' => 'kkn-tematik',
                 'category' => 'sistem-desa',
                 'partner_name' => 'Desa Cibenda',
                 'summary' => 'Ringkasan proyek',
@@ -247,6 +250,7 @@ class ApanelProjectCreateTest extends TestCase
             'title' => 'Proyek Draf Inovasi Desa',
             'slug' => '/projek/proyek-draf-inovasi-desa',
             'year' => 2026,
+            'program_type' => 'mbkm',
             'category' => 'Sistem Informasi Desa',
             'partner_name' => 'Desa Sukamaju',
             'summary' => 'Ringkasan singkat proyek draf.',
@@ -318,6 +322,7 @@ class ApanelProjectCreateTest extends TestCase
             'title' => 'Proyek Diperbarui',
             'slug' => 'proyek-lama',
             'year' => 2027,
+            'program_type' => 'mbkm',
             'category' => 'Sistem Layanan Publik',
             'partner_name' => 'Desa Baru Maju',
             'summary' => 'Ringkasan proyek yang telah diperbarui.',

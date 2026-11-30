@@ -30,7 +30,7 @@ class PublicPagesTest extends TestCase
         $this->makeProject('Proyek Tayang', 'proyek-tayang', true);
         $this->makeProject('Proyek Rahasia Draft', 'proyek-draft', false);
 
-        $this->get(route('landing'))
+        $this->get(route('projects.index'))
             ->assertOk()
             ->assertSee('Proyek Tayang')
             ->assertDontSee('Proyek Rahasia Draft');

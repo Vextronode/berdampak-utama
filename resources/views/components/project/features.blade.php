@@ -3,7 +3,7 @@
 @if(!empty($features))
 <section class="bg-surface border border-outline-variant rounded-xl p-6 sm:p-8 flex flex-col gap-6">
     <h2 class="font-headline font-bold text-xl sm:text-2xl text-primary">
-        Fitur Kunci Sistem
+        Output &amp; Poin Utama
     </h2>
 
     <ul class="flex flex-col gap-5">

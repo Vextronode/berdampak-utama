@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::get('/program', [ProjectController::class, 'index'])->name('projects.index');
 Route::get('/proyek/{slug}', [ProjectController::class, 'show'])->name('projects.show');
 Route::get('/catatan', [FieldPostController::class, 'index'])->name('field-posts.index');
 Route::get('/catatan/{slug}', [FieldPostController::class, 'show'])->name('field-posts.show');

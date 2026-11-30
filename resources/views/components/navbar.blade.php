@@ -29,7 +29,7 @@
 
         <nav class="hidden md:flex items-center justify-start gap-6 lg:gap-8 flex-1 basis-0 pl-6 lg:pr-8" aria-label="Navigasi Atas Kanan">
             <a href="#portofolio" data-scroll-to="portofolio" class="font-headline text-xs lg:text-sm font-semibold tracking-wider text-white/90 hover:text-white transition-colors cursor-pointer">
-                Portofolio Proyek
+                Program Berdampak
             </a>
             <a href="#catatan-lapangan" data-scroll-to="catatan-lapangan" class="font-headline text-xs lg:text-sm font-semibold tracking-wider text-white/90 hover:text-white transition-colors cursor-pointer">
                 Dokumentasi Program
@@ -76,7 +76,7 @@
         <nav class="hidden md:flex items-center gap-6 lg:gap-8 shrink-0" aria-label="Navigasi Utama Sticky">
             <a href="{{ $isLanding ? '#beranda' : route('landing') }}" @if($isLanding) data-scroll-to="beranda" @endif class="sticky-nav-link font-body text-sm {{ ($isLanding && !$isProjectDetail) ? 'font-semibold text-primary' : 'font-medium text-on-surface-variant' }} hover:text-vibrant-utama-orange transition-colors cursor-pointer">Beranda</a>
             <a href="{{ $isLanding ? '#tentang' : route('landing') . '#tentang' }}" @if($isLanding) data-scroll-to="tentang" @endif class="sticky-nav-link font-body text-sm font-medium text-on-surface-variant hover:text-primary transition-colors cursor-pointer">Tentang</a>
-            <a href="{{ $isLanding ? '#portofolio' : route('landing') . '#portofolio' }}" @if($isLanding) data-scroll-to="portofolio" @endif class="sticky-nav-link font-body text-sm {{ $isProjectDetail ? 'font-semibold text-primary' : 'font-medium text-on-surface-variant' }} hover:text-primary transition-colors cursor-pointer">Portofolio Proyek</a>
+            <a href="{{ $isLanding ? '#portofolio' : route('landing') . '#portofolio' }}" @if($isLanding) data-scroll-to="portofolio" @endif class="sticky-nav-link font-body text-sm {{ $isProjectDetail ? 'font-semibold text-primary' : 'font-medium text-on-surface-variant' }} hover:text-primary transition-colors cursor-pointer">Program Berdampak</a>
             <a href="{{ $isLanding ? '#catatan-lapangan' : route('landing') . '#catatan-lapangan' }}" @if($isLanding) data-scroll-to="catatan-lapangan" @endif class="sticky-nav-link font-body text-sm font-medium text-on-surface-variant hover:text-primary transition-colors cursor-pointer">Dokumentasi Program</a>
         </nav>
 
@@ -135,7 +135,7 @@
             </svg>
         </a>
         <a href="{{ $isLanding ? '#portofolio' : route('landing') . '#portofolio' }}" @if($isLanding) data-scroll-to="portofolio" @endif class="drawer-nav-link group flex items-center justify-between py-3.5 px-3 rounded-lg text-lg font-headline font-semibold {{ $isProjectDetail ? 'text-vibrant-utama-orange bg-white/5' : 'text-white/80' }} hover:text-vibrant-utama-orange hover:bg-white/5 transition-all cursor-pointer">
-            <span>Portofolio Proyek</span>
+            <span>Program Berdampak</span>
             <svg class="w-4 h-4 {{ $isProjectDetail ? 'text-vibrant-utama-orange translate-x-1' : 'text-white/40' }} group-hover:text-vibrant-utama-orange group-hover:translate-x-1 transition-all" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>

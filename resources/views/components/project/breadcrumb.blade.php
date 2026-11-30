@@ -9,8 +9,8 @@
         </li>
         <li class="text-outline" aria-hidden="true">/</li>
         <li>
-            <a href="{{ route('landing') }}#portofolio" class="hover:text-primary transition-colors">
-                Portofolio Proyek
+            <a href="{{ route('projects.index') }}" class="hover:text-primary transition-colors">
+                Program Berdampak
             </a>
         </li>
         <li class="text-outline" aria-hidden="true">/</li>

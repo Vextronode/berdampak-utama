@@ -55,42 +55,112 @@ function initProjectMediaUploads() {
             removeBtn.classList.add('hidden');
         });
     });
+}
 
-    const supervisorInput = document.querySelector('.supervisor-photo-input');
-    const btnRemoveSupervisor = document.getElementById('btn-remove-supervisor-photo');
-    const removeSupervisorInput = document.getElementById('remove_supervisor_photo_input');
-    if (!supervisorInput) return;
+/**
+ * Bind dynamic supervisor row creation, photo preview/removal, and row deletion.
+ */
+function initSupervisorRows() {
+    const container = document.getElementById('supervisors-container');
+    const addBtn = document.getElementById('btn-add-supervisor');
+    if (!container) return;
 
-    const label = supervisorInput.closest('label');
-    const preview = label?.querySelector('.supervisor-photo-preview');
-    const placeholderBox = label?.querySelector('.supervisor-photo-placeholder');
+    let nextIndex = Number(container.dataset.nextIndex || 0);
 
-    supervisorInput.addEventListener('change', () => {
-        if (!supervisorInput.files || !supervisorInput.files[0]) return;
-        const reader = new FileReader();
-        reader.onload = (event) => {
+    const bindRowEvents = (row) => {
+        const input = row.querySelector('.supervisor-photo-input');
+        const preview = row.querySelector('.supervisor-photo-preview');
+        const placeholderBox = row.querySelector('.supervisor-photo-placeholder');
+        const removePhotoBtn = row.querySelector('.btn-remove-supervisor-photo');
+        const removePhotoInput = row.querySelector('.supervisor-remove-photo-input');
+
+        input?.addEventListener('change', () => {
+            if (!input.files || !input.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                if (preview) {
+                    preview.src = event.target.result;
+                    preview.classList.remove('hidden');
+                }
+                placeholderBox?.classList.add('hidden');
+                placeholderBox?.classList.remove('flex');
+                removePhotoBtn?.classList.remove('hidden');
+                if (removePhotoInput) removePhotoInput.value = '0';
+            };
+            reader.readAsDataURL(input.files[0]);
+        });
+
+        removePhotoBtn?.addEventListener('click', () => {
+            if (input) input.value = '';
             if (preview) {
-                preview.src = event.target.result;
-                preview.classList.remove('hidden');
+                preview.src = '';
+                preview.classList.add('hidden');
             }
-            placeholderBox?.classList.add('hidden');
-            placeholderBox?.classList.remove('flex');
-            btnRemoveSupervisor?.classList.remove('hidden');
-            if (removeSupervisorInput) removeSupervisorInput.value = '0';
-        };
-        reader.readAsDataURL(supervisorInput.files[0]);
-    });
+            placeholderBox?.classList.remove('hidden');
+            placeholderBox?.classList.add('flex');
+            removePhotoBtn.classList.add('hidden');
+            if (removePhotoInput) removePhotoInput.value = '1';
+        });
 
-    btnRemoveSupervisor?.addEventListener('click', () => {
-        supervisorInput.value = '';
-        if (preview) {
-            preview.src = '';
-            preview.classList.add('hidden');
-        }
-        placeholderBox?.classList.remove('hidden');
-        placeholderBox?.classList.add('flex');
-        btnRemoveSupervisor.classList.add('hidden');
-        if (removeSupervisorInput) removeSupervisorInput.value = '1';
+        row.querySelector('.btn-remove-supervisor')?.addEventListener('click', () => {
+            row.remove();
+        });
+    };
+
+    container.querySelectorAll('.supervisor-row').forEach(bindRowEvents);
+
+    addBtn?.addEventListener('click', () => {
+        const index = nextIndex++;
+        const rowHtml = `
+            <div class="supervisor-row bg-surface-variant/40 hover:bg-surface-variant/70 border border-outline-variant hover:border-primary/40 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center gap-4 relative transition-all duration-150 shadow-xs" data-index="${index}">
+                <input type="hidden" name="supervisors[${index}][existing_photo]" value="" class="supervisor-existing-photo">
+                <input type="hidden" name="supervisors[${index}][remove_photo]" value="0" class="supervisor-remove-photo-input">
+
+                <div class="relative shrink-0">
+                    <label class="w-20 h-20 rounded-full border-2 border-dashed border-outline-variant bg-surface flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:border-primary hover:text-primary transition-colors cursor-pointer relative overflow-hidden group shadow-xs">
+                        <input type="file" name="supervisors[${index}][photo]" accept="image/*" class="supervisor-photo-input hidden">
+                        <div class="supervisor-photo-placeholder flex flex-col items-center">
+                            <svg class="w-6 h-6 text-outline group-hover:text-primary transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            <span class="text-[10px] font-semibold mt-0.5">Foto</span>
+                        </div>
+                        <img class="supervisor-photo-preview hidden w-full h-full object-cover" alt="Preview Dosen">
+                    </label>
+                    <button type="button" title="Hapus Foto Dosen" class="btn-remove-supervisor-photo hidden absolute -top-1 -right-1 bg-error text-white p-1 rounded-full shadow-xs hover:bg-error/90 transition-colors cursor-pointer">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label class="font-medium text-xs text-on-surface">Nama Lengkap &amp; Gelar Dosen</label>
+                        <input name="supervisors[${index}][name]" type="text" placeholder="Contoh: Dr. Hendra Wijaya, M.Kom." class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="font-medium text-xs text-on-surface">Jabatan / Peran Dosen</label>
+                        <input name="supervisors[${index}][title]" type="text" placeholder="Contoh: Dosen Pembimbing Lapangan" class="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary shadow-xs">
+                    </div>
+                </div>
+
+                <button type="button" class="btn-remove-supervisor absolute top-3 right-3 md:relative md:top-auto md:right-auto p-2 text-outline hover:text-error hover:bg-error-container/40 rounded-xl transition-colors shrink-0 self-start md:self-center cursor-pointer" title="Hapus Dosen Pembimbing">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                </button>
+            </div>
+        `;
+
+        const temp = document.createElement('div');
+        temp.innerHTML = rowHtml.trim();
+        const newRow = temp.firstChild;
+        container.appendChild(newRow);
+        bindRowEvents(newRow);
     });
 }
 
@@ -517,6 +587,7 @@ export function initProjectForm() {
     });
 
     initProjectMediaUploads();
+    initSupervisorRows();
     initContributorRows();
     initTechStackControls();
     initFeatureRows();

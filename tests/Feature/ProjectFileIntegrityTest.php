@@ -42,6 +42,7 @@ class ProjectFileIntegrityTest extends TestCase
             'title' => $project->title,
             'slug' => $project->slug,
             'year' => $project->year,
+            'program_type' => $project->program_type ?? Project::PROGRAM_TYPE_KKN,
             'category' => $project->category,
             'partner_name' => $project->partner_name,
             'summary' => $project->summary,
