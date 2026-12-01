@@ -36,7 +36,7 @@ if [ -z "${APP_KEY:-}" ]; then
         chmod 600 "$KEY_FILE"
         export APP_KEY
         echo "[entrypoint] PERINGATAN: APP_KEY kosong. Kunci otomatis dibuat di $KEY_FILE."
-        echo "[entrypoint] Untuk production multi-server, isi APP_KEY secara permanen di .env.docker."
+        echo "[entrypoint] Untuk production multi-server, isi APP_KEY secara permanen di .env."
     fi
 fi
 

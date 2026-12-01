@@ -5,8 +5,9 @@ services:
       dockerfile: Dockerfile
     container_name: berdampak_utama_app
     restart: unless-stopped
+    # Rahasia server disimpan di .env (tidak ter-track git), disalin dari template .env.docker
     env_file:
-      - .env.docker
+      - .env
     ports:
       - "${APP_PORT:-8080}:80"
     volumes:

@@ -10,7 +10,7 @@ Repositori ini sudah dilengkapi empat komponen utama untuk deployment container:
 
 1. `Dockerfile`: Membangun image multi-stage secara otomatis (Stage 1 build CSS/JS Vite dengan Node 22, Stage 2 install library PHP produksi dengan Composer, Stage 3 runtime PHP 8.4 + Apache).
 2. `docker-compose.yml`: Menjalankan dua container sekaligus (`app` untuk Laravel dan `db` untuk MySQL 8.4) lengkap dengan volume penyimpanan permanen agar database dan foto upload tidak hilang saat update.
-3. `.env.docker`: Daftar seluruh variabel konfigurasi siap pakai untuk lingkungan Docker.
+3. `.env.docker`: **Template** seluruh variabel konfigurasi untuk lingkungan Docker. Salin menjadi `.env` (tidak ter-track git) lalu isi nilainya di sana.
 4. `docker/entrypoint.sh`: Skrip otomatis saat container menyala yang menangani:
    - Pembuatan folder cache dan perizinan `storage`.
    - Pembuatan symlink `public/storage` agar foto upload tampil di web.
@@ -43,12 +43,14 @@ git clone https://github.com/Vextronode/berdampak-utama.git
 cd berdampak-utama
 ```
 
-### Langkah 2: Sesuaikan File `.env.docker`
+### Langkah 2: Siapkan File `.env` dari Template `.env.docker`
 
-Buka file `.env.docker` menggunakan editor teks (`nano .env.docker` atau VS Code), lalu ubah bagian yang wajib disesuaikan:
+Salin template menjadi `.env`, batasi izinnya, lalu ubah bagian yang wajib disesuaikan. File `.env` tidak ter-track git sehingga password tidak ikut ter-commit dan `git checkout <tag>` saat update tidak bentrok:
 
 ```bash
-nano .env.docker
+cp .env.docker .env
+chmod 600 .env
+nano .env
 ```
 
 Bagian minimal yang harus Anda periksa dan ganti sebelum server dibuka ke publik:
@@ -65,18 +67,18 @@ Bagian minimal yang harus Anda periksa dan ganti sebelum server dibuka ke publik
 echo "base64:$(openssl rand -base64 32)"
 ```
 
-> Catatan: Jika `APP_KEY` lupa diisi, container tetap bisa menyala karena skrip startup akan membuat kunci cadangan ke volume `storage/app/.docker_app_key`. Namun untuk produksi jangka panjang, selalu simpan `APP_KEY` Anda sendiri di `.env.docker`.
+> Catatan: Jika `APP_KEY` lupa diisi, container tetap bisa menyala karena skrip startup akan membuat kunci cadangan ke volume `storage/app/.docker_app_key`. Namun untuk produksi jangka panjang, selalu simpan `APP_KEY` Anda sendiri di `.env`.
 
 ### Langkah 3: Build dan Jalankan Container
 
 Jalankan perintah berikut dari root folder proyek:
 
 ```bash
-docker compose --env-file .env.docker up -d --build
+docker compose up -d --build
 ```
 
-Penjelasan flag:
-- `--env-file .env.docker`: Memastikan Compose membaca port dan password database dari `.env.docker` (bukan mencari `.env`).
+Penjelasan:
+- Compose otomatis membaca `.env` di folder proyek untuk port dan password database, dan container `app` memuat variabel yang sama lewat `env_file`.
 - `-d`: Menjalankan container di latar belakang (*detached*).
 - `--build`: Membangun image terbaru dari `Dockerfile`.
 
@@ -151,7 +153,7 @@ docker run -d \
   --name berdampak_utama \
   --restart unless-stopped \
   -p 8080:80 \
-  --env-file .env.docker \
+  --env-file .env \
   -e APP_URL=https://berdampak.widyatama.ac.id \
   -e DB_HOST=host-mysql-anda.example.com \
   -e DB_PORT=3306 \
@@ -172,9 +174,9 @@ Catatan penting bila memakai PaaS (Coolify/Dokploy/Railway):
 
 Aplikasi container mendengarkan HTTP biasa di port `80` internal. Untuk website publik dengan domain (`https://berdampak.widyatama.ac.id`), pasang Reverse Proxy di depan container (Nginx, Caddy, Cloudflare Tunnel, atau Nginx Proxy Manager) dan arahkan traffic HTTPS ke `http://127.0.0.1:8080` (sesuai `APP_PORT`).
 
-Aplikasi ini sudah mengaktifkan `trustProxies(at: '*')` di `bootstrap/app.php`, sehingga header `X-Forwarded-Proto: https` dari proxy otomatis dikenali Laravel tanpa error mixed-content atau `419 Page Expired`.
+Aplikasi ini mempercayai proxy di loopback dan jaringan privat (`127.0.0.1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`; lihat `trustProxies` di `bootstrap/app.php`), sehingga header `X-Forwarded-Proto: https` dari reverse proxy di server yang sama dikenali Laravel tanpa error mixed-content atau `419 Page Expired`. Bila reverse proxy berada di IP publik lain, tambahkan IP tersebut ke daftar itu.
 
-Jika sudah sepenuhnya di belakang HTTPS, pastikan `.env.docker` disetel sebagai berikut:
+Jika sudah sepenuhnya di belakang HTTPS, pastikan `.env` disetel sebagai berikut:
 
 ```env
 APP_URL=https://berdampak.widyatama.ac.id
@@ -191,7 +193,7 @@ Data database (`mysql_data`) dan file gambar upload (`app_storage`) tidak akan h
 
 ```bash
 git pull origin main
-docker compose --env-file .env.docker up -d --build
+docker compose up -d --build
 ```
 
 ### Membuat atau Mengganti Password Akun Admin
@@ -256,7 +258,7 @@ docker compose cp app:/var/www/html/storage/app/public ./backup_storage_public_$
 ## 7. Troubleshooting Masalah Umum
 
 ### 1. Error: `Bind for 0.0.0.0:8080 failed: port is already allocated`
-Port `8080` di komputer/VPS sudah dipakai aplikasi lain. Buka `.env.docker`, ubah `APP_PORT=8081` (atau port bebas lain), lalu jalankan ulang `docker compose --env-file .env.docker up -d`.
+Port `8080` di komputer/VPS sudah dipakai aplikasi lain. Buka `.env`, ubah `APP_PORT=8081` (atau port bebas lain), lalu jalankan ulang `docker compose up -d`.
 
 ### 2. Gambar yang Diupload di Admin Tampil Broken (404)
 - Pastikan Anda tidak melakukan `docker compose down -v`.
@@ -266,14 +268,14 @@ Port `8080` di komputer/VPS sudah dipakai aplikasi lain. Buka `.env.docker`, uba
   ```
 
 ### 3. Error Login CSRF / `419 Page Expired`
-- Pastikan `APP_URL` di `.env.docker` persis sama dengan protokol dan domain yang diakses di browser (misalnya jangan mengakses lewat `http://IP` jika `APP_URL=https://domain.com` dan `SESSION_SECURE_COOKIE=true`).
-- Setelah mengubah `.env.docker`, recreate container agar env baru terbaca dan cache konfigurasi diperbarui:
+- Pastikan `APP_URL` di `.env` persis sama dengan protokol dan domain yang diakses di browser (misalnya jangan mengakses lewat `http://IP` jika `APP_URL=https://domain.com` dan `SESSION_SECURE_COOKIE=true`).
+- Setelah mengubah `.env`, recreate container agar env baru terbaca dan cache konfigurasi diperbarui:
   ```bash
-  docker compose --env-file .env.docker up -d --force-recreate app
+  docker compose up -d --force-recreate app
   ```
 
 ### 4. Container `app` Gagal Terhubung ke Database (`Connection refused` / `Access denied`)
-- Jika sebelumnya pernah menjalankan compose dengan `DB_PASSWORD` berbeda, volume lama `mysql_data` masih menyimpan password lama. Untuk lingkungan uji coba baru yang belum berisi data penting, reset volume DB dengan `docker compose down -v`, pastikan password di `.env.docker` sudah benar, lalu `up -d` lagi.
+- Jika sebelumnya pernah menjalankan compose dengan `DB_PASSWORD` berbeda, volume lama `mysql_data` masih menyimpan password lama. Untuk lingkungan uji coba baru yang belum berisi data penting, reset volume DB dengan `docker compose down -v`, pastikan password di `.env` sudah benar, lalu `up -d` lagi.
 - Pastikan `DB_HOST=db` jika memakai MySQL bawaan `docker-compose.yml`.
 
 ### 5. Halaman Admin Meminta Ulang Seeding Manual
