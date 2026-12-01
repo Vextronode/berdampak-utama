@@ -16,7 +16,8 @@ class ProjectController extends Controller
         }
 
         $selectedYear = (string) $request->query('year', 'semua');
-        $search = trim((string) $request->query('q', ''));
+        // Batasi panjang agar pencarian LIKE (termasuk ke tabel kontributor) tidak bisa dipakai membebani DB
+        $search = mb_substr(trim((string) $request->query('q', '')), 0, 100);
 
         $availableYears = Project::published()
             ->distinct()

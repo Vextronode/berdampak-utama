@@ -51,6 +51,25 @@ class PublicPagesTest extends TestCase
             ->assertSee('<meta property="og:image" content="'.url('/storage/projects/thumbnails/meta.jpg').'">', false);
     }
 
+    public function test_program_catalog_search_term_is_capped_at_100_characters(): void
+    {
+        $likeBindings = [];
+        DB::listen(function ($query) use (&$likeBindings) {
+            foreach ($query->bindings as $binding) {
+                if (is_string($binding) && str_starts_with($binding, '%')) {
+                    $likeBindings[] = $binding;
+                }
+            }
+        });
+
+        $this->get(route('projects.index', ['q' => str_repeat('b', 5000)]))->assertOk();
+
+        $this->assertNotEmpty($likeBindings);
+        foreach ($likeBindings as $binding) {
+            $this->assertSame('%'.str_repeat('b', 100).'%', $binding);
+        }
+    }
+
     public function test_field_post_search_term_is_capped_at_100_characters(): void
     {
         $likeBindings = [];
