@@ -15,10 +15,15 @@ class EmptyStateTest extends TestCase
         $response = $this->get(route('landing'));
 
         $response->assertStatus(200);
-        $response->assertSee('Belum Ada Proyek Inovasi yang Diterbitkan');
+        $response->assertSee('KKN Tematik');
+        $response->assertSee('MBKM');
         $response->assertSee('Belum Ada Catatan Lapangan');
         $response->assertDontSee('Semua Tahun');
         $response->assertDontSee('Lihat Semua Catatan Kegiatan');
+
+        $this->get(route('projects.index'))
+            ->assertStatus(200)
+            ->assertSee('Belum Ada Program yang Diterbitkan');
     }
 
     public function test_public_field_posts_archive_renders_empty_state_when_empty(): void

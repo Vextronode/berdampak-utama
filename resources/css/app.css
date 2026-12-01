@@ -56,6 +56,7 @@
 }
 
 @theme {
+  --font-widyatama: 'Jost', sans-serif;
   --color-primary-navy-blue: var(--color-primary-navy-blue);
   --color-primary-royal-indigo: var(--color-primary-royal-indigo);
   --color-vibrant-utama-orange: var(--color-vibrant-utama-orange);

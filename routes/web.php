@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::get('/program', [ProjectController::class, 'index'])->name('projects.index');
 Route::get('/proyek/{slug}', [ProjectController::class, 'show'])->name('projects.show');
 Route::get('/catatan', [FieldPostController::class, 'index'])->name('field-posts.index');
 Route::get('/catatan/{slug}', [FieldPostController::class, 'show'])->name('field-posts.show');
@@ -30,6 +31,9 @@ Route::middleware('prevent.back')->group(function () {
 
     Route::middleware('auth')->prefix('apanel')->name('apanel.')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    });
+
+    Route::middleware(['auth', 'admin'])->prefix('apanel')->name('apanel.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // Manajemen Proyek
@@ -54,4 +58,3 @@ Route::middleware('prevent.back')->group(function () {
         Route::get('/tech-stacks/search', [TechStackController::class, 'search'])->name('tech-stacks.search');
     });
 });
-

@@ -186,6 +186,9 @@
                                                     {{ $project->title }}
                                                 </span>
                                                 <div class="flex flex-wrap items-center gap-2">
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md {{ $project->program_type === \App\Models\Project::PROGRAM_TYPE_MBKM ? 'bg-secondary-container text-on-secondary-container' : 'bg-diktisaintek-container text-on-diktisaintek-container' }} font-body text-[10px] font-semibold">
+                                                        {{ $project->program_type_label }}
+                                                    </span>
                                                     <span class="font-mono text-[11px] text-on-surface-variant">/proyek/{{ $project->slug }}</span>
                                                     <span class="text-outline">&bull;</span>
                                                     <span class="text-[11px] text-on-surface-variant truncate max-w-[180px]" title="{{ $project->category }}">{{ $project->category }}</span>

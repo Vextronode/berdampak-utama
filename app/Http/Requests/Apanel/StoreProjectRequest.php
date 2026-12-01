@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Apanel;
 
+use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +22,7 @@ class StoreProjectRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', Rule::unique('projects', 'slug')->ignore($projectId)],
             'year' => ['required', 'integer', 'min:2020', 'max:2035'],
+            'program_type' => ['required', 'string', Rule::in(array_keys(Project::PROGRAM_TYPES))],
             'category' => ['required', 'string', 'max:255'],
             'partner_name' => ['required', 'string', 'max:255'],
             'live_url' => ['nullable', 'url', 'max:255'],
@@ -55,6 +57,12 @@ class StoreProjectRequest extends FormRequest
             'supervisor_title' => ['nullable', 'string', 'max:255'],
             'supervisor_photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'remove_supervisor_photo' => ['nullable', 'boolean'],
+            'supervisors' => ['nullable', 'array'],
+            'supervisors.*.name' => ['nullable', 'string', 'max:255'],
+            'supervisors.*.title' => ['nullable', 'string', 'max:255'],
+            'supervisors.*.photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'supervisors.*.existing_photo' => ['nullable', 'string', 'max:500'],
+            'supervisors.*.remove_photo' => ['nullable', 'boolean'],
             'contributors' => ['nullable', 'array'],
             'contributors.*.name' => ['required_with:contributors', 'string', 'max:255'],
             'contributors.*.npm' => ['required_with:contributors', 'string', 'max:50'],
@@ -74,6 +82,8 @@ class StoreProjectRequest extends FormRequest
             'slug.unique' => 'Slug URL proyek sudah pernah digunakan.',
             'year.required' => 'Tahun pengerjaan wajib diisi.',
             'year.integer' => 'Tahun pengerjaan harus berupa angka tahun yang valid.',
+            'program_type.required' => 'Jenis program wajib dipilih.',
+            'program_type.in' => 'Jenis program harus KKN Tematik atau MBKM.',
             'category.required' => 'Kategori proyek wajib diisi.',
             'partner_name.required' => 'Nama mitra atau desa binaan wajib diisi.',
             'live_url.url' => 'Format URL aplikasi live harus valid (menggunakan https://).',
@@ -90,8 +100,9 @@ class StoreProjectRequest extends FormRequest
     {
         if ($this->has('slug')) {
             $rawSlug = (string) $this->input('slug');
-            $cleanSlug = str_replace('/projek/', '', $rawSlug);
+            $cleanSlug = str_replace(['/proyek/', '/projek/'], '', $rawSlug);
             $cleanSlug = trim($cleanSlug, '/');
+            $cleanSlug = preg_replace('/\s+/', '-', trim($cleanSlug));
             $cleanSlug = preg_replace('/[^a-z0-9\-]/i', '', $cleanSlug);
             $cleanSlug = strtolower(trim($cleanSlug));
 
@@ -108,7 +119,10 @@ class StoreProjectRequest extends FormRequest
 
         if ($this->has('contributors') && is_array($this->input('contributors'))) {
             $filteredContributors = array_values(array_filter($this->input('contributors'), function ($c) {
-                if (! is_array($c)) return false;
+                if (! is_array($c)) {
+                    return false;
+                }
+
                 return ! empty(trim($c['name'] ?? '')) || ! empty(trim($c['npm'] ?? ''));
             }));
             $this->merge([
@@ -118,7 +132,10 @@ class StoreProjectRequest extends FormRequest
 
         if ($this->has('features') && is_array($this->input('features'))) {
             $filteredFeatures = array_values(array_filter($this->input('features'), function ($f) {
-                if (! is_array($f)) return false;
+                if (! is_array($f)) {
+                    return false;
+                }
+
                 return ! empty(trim($f['title'] ?? ''));
             }));
             $this->merge([

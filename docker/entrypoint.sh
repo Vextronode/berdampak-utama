@@ -36,7 +36,7 @@ if [ -z "${APP_KEY:-}" ]; then
         chmod 600 "$KEY_FILE"
         export APP_KEY
         echo "[entrypoint] PERINGATAN: APP_KEY kosong. Kunci otomatis dibuat di $KEY_FILE."
-        echo "[entrypoint] Untuk production multi-server, isi APP_KEY secara permanen di .env.docker."
+        echo "[entrypoint] Untuk production multi-server, isi APP_KEY secara permanen di deploy/berdampak.env."
     fi
 fi
 
@@ -88,34 +88,38 @@ if [ "$DB_CONN" = "mysql" ] || [ "$DB_CONN" = "mariadb" ] || [ "$DB_CONN" = "pgs
     echo "[entrypoint] Database terhubung."
 fi
 
-# Jalankan migrasi otomatis
-if [ "${DOCKER_AUTO_MIGRATE:-true}" = "true" ]; then
+# Migrasi otomatis hanya bila diminta. Deploy standar menjalankan migrasi lewat
+# deploy/scripts/deploy.sh --migrate (daftar pending + konfirmasi).
+if [ "${DOCKER_AUTO_MIGRATE:-false}" = "true" ]; then
     echo "[entrypoint] Menjalankan php artisan migrate --force..."
     php artisan migrate --force
 fi
 
-# Seed awal otomatis HANYA jika tabel users masih kosong
-if [ "${DOCKER_AUTO_SEED_IF_EMPTY:-true}" = "true" ]; then
-    USER_COUNT="$(php -r '
+# Seed awal otomatis HANYA jika katalog tech_stacks masih kosong (instalasi baru),
+# agar restart container tidak menimpa/menghapus tech stack yang sudah diedit admin
+if [ "${DOCKER_AUTO_SEED_IF_EMPTY:-false}" = "true" ]; then
+    TECH_STACK_COUNT="$(php -r '
         require "vendor/autoload.php";
         $app = require "bootstrap/app.php";
         $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
         try {
-            echo App\Models\User::count();
+            echo App\Models\TechStack::count();
         } catch (Throwable $e) {
             echo "-1";
         }
     ')"
-    if [ "$USER_COUNT" = "0" ]; then
-        echo "[entrypoint] Tabel users kosong. Menjalankan initial seed (Admin + TechStack + Demo)..."
+    if [ "$TECH_STACK_COUNT" = "0" ]; then
+        echo "[entrypoint] Katalog tech_stacks kosong. Menjalankan initial seed..."
         php artisan db:seed --force
     else
-        echo "[entrypoint] Data users sudah ada ($USER_COUNT akun). Melewati auto-seed."
+        echo "[entrypoint] Katalog tech_stacks sudah ada ($TECH_STACK_COUNT data). Melewati auto-seed."
     fi
 fi
 
 # Cache konfigurasi sesuai environment runtime
-php artisan optimize:clear
+# Lewati cache aplikasi (store database): tabelnya belum ada sebelum migrasi pertama,
+# dan isinya (mis. penghitung rate limit login) tidak perlu dihapus setiap container menyala.
+php artisan optimize:clear --except=cache
 if [ "${APP_ENV:-production}" = "production" ]; then
     echo "[entrypoint] Membangun cache optimasi production..."
     php artisan optimize

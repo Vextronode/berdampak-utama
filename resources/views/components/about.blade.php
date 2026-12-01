@@ -1,11 +1,11 @@
-<section id="tentang" class="relative overflow-hidden py-20 sm:py-24 lg:py-28 bg-surface border-b border-outline-variant scroll-mt-16 sm:scroll-mt-20">
+<section id="tentang" class="relative z-20 overflow-x-clip py-20 sm:py-24 lg:py-28 bg-gradient-to-b from-surface via-surface via-75% to-[#f4f7fb] scroll-mt-16 sm:scroll-mt-20">
     {{-- Decorative institutional corner watermarks --}}
-    <div class="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+    <div class="pointer-events-none select-none absolute inset-0 z-10 overflow-x-clip" aria-hidden="true">
         <img
             src="{{ asset('images/logo-widyatama-transparent.png') }}"
             alt=""
             loading="lazy"
-            class="absolute -bottom-8 -left-8 sm:-bottom-10 sm:-left-6 lg:left-4 w-48 sm:w-64 lg:w-80 h-auto object-contain opacity-[0.14] sm:opacity-[0.18] -rotate-12"
+            class="absolute -bottom-10 -left-8 sm:-bottom-12 sm:-left-6 lg:left-4 w-48 sm:w-64 lg:w-80 h-auto object-contain opacity-[0.14] sm:opacity-[0.18] -rotate-12"
         >
         <img
             src="{{ asset('images/diktisaintek-transparent.png') }}"
@@ -15,7 +15,7 @@
         >
     </div>
 
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
             <div class="lg:col-span-5 flex flex-col gap-4">
                 <div class="inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-vibrant-utama-orange uppercase">
@@ -24,14 +24,14 @@
                 </div>
 
                 <h2 class="font-serif font-bold text-3xl sm:text-4xl lg:text-5xl text-primary leading-[1.15] text-balance">
-                    Bukan Sekadar Proyek Tugas Akhir, Ini Solusi Digital yang Bekerja Nyata di Lapangan.
+                    Bukan Sekadar Laporan Kampus, Ini Program Nyata yang Bekerja di Tengah Masyarakat.
                 </h2>
 
                 <div class="pt-2">
                     <a href="#portofolio"
                        data-scroll-to="portofolio"
                        class="group inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-vibrant-utama-orange transition-colors cursor-pointer">
-                        <span>Lihat Daftar Proyek Mahasiswa</span>
+                        <span>Lihat Daftar Program Berdampak</span>
                         <svg class="w-4 h-4 text-primary group-hover:text-vibrant-utama-orange group-hover:translate-x-1 transition-all" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                         </svg>
@@ -41,13 +41,13 @@
 
             <div class="lg:col-span-7 flex flex-col gap-5 text-on-surface-variant font-body text-base sm:text-lg leading-relaxed">
                 <p class="text-primary font-medium text-lg sm:text-xl leading-relaxed">
-                    Lewat program <strong class="text-primary font-semibold">Kampus Berdampak</strong> bersama Diktisaintek, mahasiswa Universitas Widyatama membawa keahlian teknologi terapan langsung ke tengah masyarakat.
+                    Lewat skema <strong class="text-primary font-semibold">KKN Tematik</strong> dan <strong class="text-primary font-semibold">MBKM</strong> dalam program Kampus Berdampak bersama Diktisaintek, mahasiswa Universitas Widyatama membawa solusi nyata langsung ke tengah masyarakat.
                 </p>
                 <p>
-                    Seluruh aplikasi dirancang dan dibangun murni oleh mahasiswa, didampingi dosen sebagai pembina. Setiap karya dibangun dari riset persoalan di lapangan, diuji bersama perangkat desa, hingga aktif beroperasi melayani kebutuhan warga mitra.
+                    Setiap inisiatif dirancang dan dijalankan langsung oleh mahasiswa bersama dosen pembimbing, mulai dari pengembangan sistem digital, pemberdayaan ekonomi lokal, hingga pendampingan warga di desa mitra.
                 </p>
                 <p class="text-sm sm:text-base text-on-surface-variant/80">
-                    Platform ini menjadi bukti akuntabilitas karya akademik. Publik dapat langsung membuka dan menguji setiap sistem yang sudah berjalan, lengkap dengan transparansi identitas mahasiswa pembuatnya.
+                    Platform ini menjadi bukti akuntabilitas karya akademik. Publik dapat menelusuri setiap program yang sudah berjalan, melihat output lapangan, serta mengenal identitas tim mahasiswa dan dosen pembinanya.
                 </p>
             </div>
         </div>

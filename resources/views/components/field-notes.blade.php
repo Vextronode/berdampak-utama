@@ -1,6 +1,6 @@
 @props(['posts'])
 
-<section id="catatan-lapangan" class="bg-surface-variant border-t border-outline-variant py-16 sm:py-20 lg:py-24 scroll-mt-16 sm:scroll-mt-20">
+<section id="catatan-lapangan" class="bg-surface-variant py-16 sm:py-20 lg:py-24 scroll-mt-16 sm:scroll-mt-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div class="flex flex-col gap-2 max-w-2xl">

@@ -30,6 +30,6 @@ TASKLIST.md
 flake.nix
 flake.lock
 .envrc
-docker-compose.yml
+deploy
 Dockerfile
 .dockerignore

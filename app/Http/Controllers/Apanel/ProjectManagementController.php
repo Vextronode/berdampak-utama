@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\TechStack;
 use App\Support\FeatureIcons;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -15,6 +16,12 @@ use Illuminate\View\View;
 
 class ProjectManagementController extends Controller
 {
+    /** File lama yang baru dihapus setelah transaksi berhasil di-commit. */
+    private array $filesToDelete = [];
+
+    /** File upload baru yang dibersihkan bila transaksi gagal. */
+    private array $storedUploads = [];
+
     public function create(): View
     {
         return view('apanel.projects.create', [
@@ -30,19 +37,14 @@ class ProjectManagementController extends Controller
         try {
             $dashboardThumbnailPath = null;
             if ($request->hasFile('dashboard_thumbnail')) {
-                $path = $request->file('dashboard_thumbnail')->store('projects/thumbnails', 'public');
-                $dashboardThumbnailPath = '/storage/' . $path;
-            }
-
-            $supervisorPhotoPath = null;
-            if ($request->hasFile('supervisor_photo')) {
-                $sPhotoPath = $request->file('supervisor_photo')->store('projects/supervisors', 'public');
-                $supervisorPhotoPath = '/storage/' . $sPhotoPath;
+                $dashboardThumbnailPath = $this->storeUpload($request->file('dashboard_thumbnail'), 'projects/thumbnails');
             }
 
             $galleryData = $this->buildGalleryData($request);
             $techData = $this->resolveTechStacks($request);
             $featuresData = $this->buildFeaturesData($request);
+            $supervisorsData = $this->buildSupervisorsData($request);
+            $primarySupervisor = $supervisorsData[0] ?? null;
 
             $project = Project::create([
                 'title' => $request->input('title'),
@@ -54,13 +56,15 @@ class ProjectManagementController extends Controller
                 'features' => $featuresData,
                 'gallery_images' => $galleryData,
                 'partner_name' => $request->input('partner_name'),
+                'program_type' => $request->input('program_type'),
                 'category' => $request->input('category'),
                 'tech_stacks' => $techData['names'],
                 'dashboard_thumbnail' => $dashboardThumbnailPath,
                 'live_url' => $request->input('live_url'),
-                'supervisor_name' => $request->input('supervisor_name'),
-                'supervisor_title' => $request->input('supervisor_title'),
-                'supervisor_photo_url' => $supervisorPhotoPath,
+                'supervisor_name' => $primarySupervisor['name'] ?? null,
+                'supervisor_title' => $primarySupervisor['title'] ?? null,
+                'supervisor_photo_url' => $primarySupervisor['photo_url'] ?? null,
+                'supervisors' => $supervisorsData,
                 'is_published' => $request->boolean('is_published', true),
             ]);
 
@@ -68,6 +72,7 @@ class ProjectManagementController extends Controller
             $this->syncContributors($request, $project);
 
             DB::commit();
+            $this->deleteQueuedFiles();
 
             $statusText = $project->is_published ? 'dipublikasikan ke katalog publik' : 'disimpan sebagai draft';
 
@@ -76,10 +81,11 @@ class ProjectManagementController extends Controller
                 ->with('status', "Proyek '{$project->title}' berhasil {$statusText}.");
         } catch (\Throwable $e) {
             DB::rollBack();
+            $this->discardStoredUploads();
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Gagal menyimpan data proyek: ' . $e->getMessage()]);
+                ->withErrors(['error' => $this->failureMessage('Gagal menyimpan data proyek', $e)]);
         }
     }
 
@@ -101,29 +107,19 @@ class ProjectManagementController extends Controller
         try {
             $dashboardThumbnailPath = $project->dashboard_thumbnail;
             if ($request->boolean('remove_thumbnail')) {
-                $this->deleteStorageFile($dashboardThumbnailPath);
+                $this->queueFileDeletion($dashboardThumbnailPath);
                 $dashboardThumbnailPath = null;
             }
             if ($request->hasFile('dashboard_thumbnail')) {
-                $this->deleteStorageFile($project->dashboard_thumbnail);
-                $path = $request->file('dashboard_thumbnail')->store('projects/thumbnails', 'public');
-                $dashboardThumbnailPath = '/storage/' . $path;
-            }
-
-            $supervisorPhotoPath = $project->supervisor_photo_url;
-            if ($request->boolean('remove_supervisor_photo')) {
-                $this->deleteStorageFile($supervisorPhotoPath);
-                $supervisorPhotoPath = null;
-            }
-            if ($request->hasFile('supervisor_photo')) {
-                $this->deleteStorageFile($project->supervisor_photo_url);
-                $sPhotoPath = $request->file('supervisor_photo')->store('projects/supervisors', 'public');
-                $supervisorPhotoPath = '/storage/' . $sPhotoPath;
+                $this->queueFileDeletion($project->dashboard_thumbnail);
+                $dashboardThumbnailPath = $this->storeUpload($request->file('dashboard_thumbnail'), 'projects/thumbnails');
             }
 
             $galleryData = $this->buildGalleryData($request, $project->gallery_images ?? []);
             $techData = $this->resolveTechStacks($request);
             $featuresData = $this->buildFeaturesData($request);
+            $supervisorsData = $this->buildSupervisorsData($request, $project);
+            $primarySupervisor = $supervisorsData[0] ?? null;
 
             $project->update([
                 'title' => $request->input('title'),
@@ -135,13 +131,15 @@ class ProjectManagementController extends Controller
                 'features' => $featuresData,
                 'gallery_images' => $galleryData,
                 'partner_name' => $request->input('partner_name'),
+                'program_type' => $request->input('program_type'),
                 'category' => $request->input('category'),
                 'tech_stacks' => $techData['names'],
                 'dashboard_thumbnail' => $dashboardThumbnailPath,
                 'live_url' => $request->input('live_url'),
-                'supervisor_name' => $request->input('supervisor_name'),
-                'supervisor_title' => $request->input('supervisor_title'),
-                'supervisor_photo_url' => $supervisorPhotoPath,
+                'supervisor_name' => $primarySupervisor['name'] ?? null,
+                'supervisor_title' => $primarySupervisor['title'] ?? null,
+                'supervisor_photo_url' => $primarySupervisor['photo_url'] ?? null,
+                'supervisors' => $supervisorsData,
                 'is_published' => $request->boolean('is_published', $project->is_published),
             ]);
 
@@ -149,6 +147,7 @@ class ProjectManagementController extends Controller
             $this->syncContributors($request, $project);
 
             DB::commit();
+            $this->deleteQueuedFiles();
 
             $statusText = $project->is_published ? 'diperbarui dan ditayangkan' : 'diperbarui dan disimpan sebagai draft';
 
@@ -157,10 +156,11 @@ class ProjectManagementController extends Controller
                 ->with('status', "Proyek '{$project->title}' berhasil {$statusText}.");
         } catch (\Throwable $e) {
             DB::rollBack();
+            $this->discardStoredUploads();
 
             return back()
                 ->withInput()
-                ->withErrors(['error' => 'Gagal memperbarui data proyek: ' . $e->getMessage()]);
+                ->withErrors(['error' => $this->failureMessage('Gagal memperbarui data proyek', $e)]);
         }
     }
 
@@ -184,15 +184,19 @@ class ProjectManagementController extends Controller
         try {
             $projectTitle = $project->title;
 
-            $this->deleteStorageFile($project->dashboard_thumbnail);
-            $this->deleteStorageFile($project->supervisor_photo_url);
+            $this->queueFileDeletion($project->dashboard_thumbnail);
+            $this->queueFileDeletion($project->supervisor_photo_url);
+
+            foreach ($project->all_supervisors as $sup) {
+                $this->queueFileDeletion($sup['photo_url'] ?? null);
+            }
 
             foreach ($project->gallery_images ?? [] as $item) {
-                $this->deleteStorageFile($item['image_url'] ?? $item['url'] ?? null);
+                $this->queueFileDeletion($item['image_url'] ?? $item['url'] ?? null);
             }
 
             foreach ($project->contributors as $contributor) {
-                $this->deleteStorageFile($contributor->avatar_url);
+                $this->queueFileDeletion($contributor->avatar_url);
             }
 
             $project->techStackItems()->detach();
@@ -200,6 +204,7 @@ class ProjectManagementController extends Controller
             $project->delete();
 
             DB::commit();
+            $this->deleteQueuedFiles();
 
             return redirect()
                 ->route('apanel.dashboard')
@@ -208,7 +213,7 @@ class ProjectManagementController extends Controller
             DB::rollBack();
 
             return back()
-                ->withErrors(['error' => 'Gagal menghapus proyek: ' . $e->getMessage()]);
+                ->withErrors(['error' => $this->failureMessage('Gagal menghapus proyek', $e)]);
         }
     }
 
@@ -250,6 +255,7 @@ class ProjectManagementController extends Controller
         $captions = $request->input('gallery_captions', []);
         $existingUrls = $request->input('existing_gallery_urls', []);
 
+        $allowedUrls = array_filter(array_map(fn ($prev) => $prev['image_url'] ?? $prev['url'] ?? null, $previousGallery));
         $maxSlots = max(4, count($uploadedFiles), count($existingUrls), count($previousGallery));
         $galleryData = [];
         $keptUrls = [];
@@ -259,14 +265,13 @@ class ProjectManagementController extends Controller
             $file = $uploadedFiles[$idx] ?? null;
 
             if ($file && $file->isValid()) {
-                $gPath = $file->store('projects/gallery', 'public');
-                $url = '/storage/' . $gPath;
+                $url = $this->storeUpload($file, 'projects/gallery');
                 $galleryData[] = [
                     'image_url' => $url,
                     'caption' => $caption,
                 ];
                 $keptUrls[] = $url;
-            } elseif (! empty($existingUrls[$idx])) {
+            } elseif (! empty($existingUrls[$idx]) && in_array($existingUrls[$idx], $allowedUrls, true)) {
                 $url = $existingUrls[$idx];
                 $galleryData[] = [
                     'image_url' => $url,
@@ -279,11 +284,95 @@ class ProjectManagementController extends Controller
         foreach ($previousGallery as $prev) {
             $prevUrl = $prev['image_url'] ?? $prev['url'] ?? null;
             if ($prevUrl && ! in_array($prevUrl, $keptUrls, true)) {
-                $this->deleteStorageFile($prevUrl);
+                $this->queueFileDeletion($prevUrl);
             }
         }
 
         return $galleryData;
+    }
+
+    /**
+     * Build normalized supervisor array from either the dynamic `supervisors[]` rows
+     * or legacy single `supervisor_name` / `supervisor_title` / `supervisor_photo` inputs.
+     *
+     * @return array<int, array{name: string, title: ?string, photo_url: ?string}>
+     */
+    private function buildSupervisorsData(StoreProjectRequest $request, ?Project $project = null): array
+    {
+        $previousPhotos = [];
+        if ($project) {
+            if ($project->supervisor_photo_url) {
+                $previousPhotos[] = $project->supervisor_photo_url;
+            }
+            foreach ($project->supervisors ?? [] as $prev) {
+                if (! empty($prev['photo_url'])) {
+                    $previousPhotos[] = $prev['photo_url'];
+                }
+            }
+            $previousPhotos = array_values(array_unique($previousPhotos));
+        }
+
+        $result = [];
+        $keptPhotos = [];
+
+        if ($request->has('supervisors') && is_array($request->input('supervisors'))) {
+            foreach ($request->input('supervisors') as $index => $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $name = trim((string) ($item['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $title = trim((string) ($item['title'] ?? ''));
+                $removePhoto = filter_var($item['remove_photo'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                $existingPhoto = $item['existing_photo'] ?? null;
+
+                $photoUrl = null;
+                if (! $removePhoto && $existingPhoto && in_array($existingPhoto, $previousPhotos, true)) {
+                    $photoUrl = $existingPhoto;
+                }
+
+                $uploaded = $request->file("supervisors.{$index}.photo");
+                if ($uploaded && $uploaded->isValid()) {
+                    $photoUrl = $this->storeUpload($uploaded, 'projects/supervisors');
+                }
+
+                if ($photoUrl) {
+                    $keptPhotos[] = $photoUrl;
+                }
+
+                $result[] = [
+                    'name' => $name,
+                    'title' => $title !== '' ? $title : null,
+                    'photo_url' => $photoUrl,
+                ];
+            }
+        } elseif ($request->filled('supervisor_name')) {
+            $photoUrl = $project?->supervisor_photo_url;
+            if ($request->boolean('remove_supervisor_photo')) {
+                $photoUrl = null;
+            }
+            if ($request->hasFile('supervisor_photo')) {
+                $photoUrl = $this->storeUpload($request->file('supervisor_photo'), 'projects/supervisors');
+            }
+            if ($photoUrl) {
+                $keptPhotos[] = $photoUrl;
+            }
+            $result[] = [
+                'name' => trim((string) $request->input('supervisor_name')),
+                'title' => $request->filled('supervisor_title') ? trim((string) $request->input('supervisor_title')) : null,
+                'photo_url' => $photoUrl,
+            ];
+        }
+
+        foreach ($previousPhotos as $prevPhoto) {
+            if (! in_array($prevPhoto, $keptPhotos, true)) {
+                $this->queueFileDeletion($prevPhoto);
+            }
+        }
+
+        return $result;
     }
 
     private function syncContributors(StoreProjectRequest $request, Project $project): void
@@ -291,18 +380,20 @@ class ProjectManagementController extends Controller
         $contributorsInput = $request->input('contributors', []);
         $existingAvatarsToKeep = [];
         $newRows = [];
+        $allowedAvatars = $project->contributors->pluck('avatar_url')->filter()->all();
 
         if (is_array($contributorsInput)) {
             foreach ($contributorsInput as $index => $cItem) {
                 if (! empty($cItem['name'])) {
-                    $cAvatarUrl = $cItem['existing_avatar'] ?? null;
+                    $cAvatarUrl = in_array($cItem['existing_avatar'] ?? null, $allowedAvatars, true)
+                        ? $cItem['existing_avatar']
+                        : null;
 
                     if ($request->hasFile("contributors.{$index}.photo")) {
                         $cFile = $request->file("contributors.{$index}.photo");
                         if ($cFile && $cFile->isValid()) {
-                            $this->deleteStorageFile($cAvatarUrl);
-                            $cPath = $cFile->store('projects/contributors', 'public');
-                            $cAvatarUrl = '/storage/' . $cPath;
+                            $this->queueFileDeletion($cAvatarUrl);
+                            $cAvatarUrl = $this->storeUpload($cFile, 'projects/contributors');
                         }
                     }
 
@@ -325,7 +416,7 @@ class ProjectManagementController extends Controller
 
         foreach ($project->contributors as $oldContributor) {
             if ($oldContributor->avatar_url && ! in_array($oldContributor->avatar_url, $existingAvatarsToKeep, true)) {
-                $this->deleteStorageFile($oldContributor->avatar_url);
+                $this->queueFileDeletion($oldContributor->avatar_url);
             }
         }
 
@@ -361,6 +452,35 @@ class ProjectManagementController extends Controller
         }
 
         return $features;
+    }
+
+    private function storeUpload(UploadedFile $file, string $directory): string
+    {
+        $publicPath = '/storage/'.$file->store($directory, 'public');
+        $this->storedUploads[] = $publicPath;
+
+        return $publicPath;
+    }
+
+    private function queueFileDeletion(?string $publicPath): void
+    {
+        if ($publicPath) {
+            $this->filesToDelete[] = $publicPath;
+        }
+    }
+
+    private function deleteQueuedFiles(): void
+    {
+        foreach ($this->filesToDelete as $publicPath) {
+            $this->deleteStorageFile($publicPath);
+        }
+    }
+
+    private function discardStoredUploads(): void
+    {
+        foreach ($this->storedUploads as $publicPath) {
+            $this->deleteStorageFile($publicPath);
+        }
     }
 
     private function deleteStorageFile(?string $publicPath): void

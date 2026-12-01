@@ -23,7 +23,7 @@
                             Portal Pengelola Kampus Berdampak
                         </h1>
                         <p class="text-xs text-on-surface-variant text-pretty leading-relaxed">
-                            Silakan masuk untuk mengelola portofolio proyek dan dokumentasi tim.
+                            Silakan masuk untuk mengelola program berdampak dan dokumentasi tim.
                         </p>
                     </div>
                 </div>
