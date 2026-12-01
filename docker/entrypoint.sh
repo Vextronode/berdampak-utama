@@ -117,7 +117,9 @@ if [ "${DOCKER_AUTO_SEED_IF_EMPTY:-false}" = "true" ]; then
 fi
 
 # Cache konfigurasi sesuai environment runtime
-php artisan optimize:clear
+# Lewati cache aplikasi (store database): tabelnya belum ada sebelum migrasi pertama,
+# dan isinya (mis. penghitung rate limit login) tidak perlu dihapus setiap container menyala.
+php artisan optimize:clear --except=cache
 if [ "${APP_ENV:-production}" = "production" ]; then
     echo "[entrypoint] Membangun cache optimasi production..."
     php artisan optimize
