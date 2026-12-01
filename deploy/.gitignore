@@ -1,0 +1,7 @@
+# Konfigurasi nyata (berisi rahasia): compose.env, berdampak.env.
+# Template *.env.example tetap terlacak.
+/*.env
+
+# State deploy dan dump database.
+/.state/
+/backups/

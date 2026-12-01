@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
      *
      * AdminUserSeeder sengaja tidak dipanggil di sini untuk produksi.
      * Buat akun admin secara manual lewat Tinker setelah deploy pertama
-     * (lihat docs/DEPLOYMENT.md, Bagian 3 Langkah 6).
+     * (lihat docs/DEPLOYMENT.md bagian B3).
      * Untuk dev lokal: php artisan db:seed --class=AdminUserSeeder
      */
     public function run(): void

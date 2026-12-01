@@ -15,12 +15,12 @@ class AdminUserSeeder extends Seeder
      *
      * Khusus dev lokal. Password diambil dari ADMIN_PASSWORD, atau dibuat acak
      * dan ditampilkan sekali di terminal. Akun produksi dibuat lewat Tinker
-     * (docs/DEPLOYMENT.md Langkah 6).
+     * (docs/DEPLOYMENT.md bagian B3).
      */
     public function run(): void
     {
         if (app()->isProduction()) {
-            throw new RuntimeException('AdminUserSeeder tidak boleh dijalankan di production. Buat akun admin lewat Tinker (docs/DEPLOYMENT.md Langkah 6).');
+            throw new RuntimeException('AdminUserSeeder tidak boleh dijalankan di production. Buat akun admin lewat Tinker (docs/DEPLOYMENT.md bagian B3).');
         }
 
         $password = env('ADMIN_PASSWORD') ?: Str::password(16);

@@ -36,7 +36,7 @@ if [ -z "${APP_KEY:-}" ]; then
         chmod 600 "$KEY_FILE"
         export APP_KEY
         echo "[entrypoint] PERINGATAN: APP_KEY kosong. Kunci otomatis dibuat di $KEY_FILE."
-        echo "[entrypoint] Untuk production multi-server, isi APP_KEY secara permanen di .env."
+        echo "[entrypoint] Untuk production multi-server, isi APP_KEY secara permanen di deploy/berdampak.env."
     fi
 fi
 
@@ -88,15 +88,16 @@ if [ "$DB_CONN" = "mysql" ] || [ "$DB_CONN" = "mariadb" ] || [ "$DB_CONN" = "pgs
     echo "[entrypoint] Database terhubung."
 fi
 
-# Jalankan migrasi otomatis
-if [ "${DOCKER_AUTO_MIGRATE:-true}" = "true" ]; then
+# Migrasi otomatis hanya bila diminta. Deploy standar menjalankan migrasi lewat
+# deploy/scripts/deploy.sh --migrate (daftar pending + konfirmasi).
+if [ "${DOCKER_AUTO_MIGRATE:-false}" = "true" ]; then
     echo "[entrypoint] Menjalankan php artisan migrate --force..."
     php artisan migrate --force
 fi
 
 # Seed awal otomatis HANYA jika katalog tech_stacks masih kosong (instalasi baru),
 # agar restart container tidak menimpa/menghapus tech stack yang sudah diedit admin
-if [ "${DOCKER_AUTO_SEED_IF_EMPTY:-true}" = "true" ]; then
+if [ "${DOCKER_AUTO_SEED_IF_EMPTY:-false}" = "true" ]; then
     TECH_STACK_COUNT="$(php -r '
         require "vendor/autoload.php";
         $app = require "bootstrap/app.php";

@@ -39,5 +39,5 @@ Prototipe HTML sudah diimplementasikan menjadi view Blade dan dihapus dari repo.
 - **Icons & Logos:** SVG inline + Simple Icons (untuk logo resmi tech stack).
 - **Setup lokal:** salin `.env.example` ke `.env` dan sesuaikan koneksi database, lalu jalankan `composer setup` dan `composer dev`. Akun admin lokal: `php artisan db:seed --class=AdminUserSeeder` (password dari `ADMIN_PASSWORD`, atau dibuat acak dan ditampilkan sekali; seeder ini menolak berjalan di production).
 - **Test:** `composer test`.
-- **Deploy:** lihat [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
+- **Deploy:** paket Docker dan skrip di `deploy/` (`setup.sh`, `deploy.sh`, `smoke.sh`); panduan lengkap di [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
 - **Prosedur:** Silakan pelajari `docs/PRD.md` untuk alur fungsionalitas.
