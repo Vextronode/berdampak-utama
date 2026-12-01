@@ -13,6 +13,7 @@ class Project extends Model
     use HasFactory;
 
     public const PROGRAM_TYPE_KKN = 'kkn-tematik';
+
     public const PROGRAM_TYPE_MBKM = 'mbkm';
 
     public const PROGRAM_TYPES = [

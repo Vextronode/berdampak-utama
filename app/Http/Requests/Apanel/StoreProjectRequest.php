@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Apanel;
 
+use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,7 +22,7 @@ class StoreProjectRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', Rule::unique('projects', 'slug')->ignore($projectId)],
             'year' => ['required', 'integer', 'min:2020', 'max:2035'],
-            'program_type' => ['required', 'string', Rule::in(array_keys(\App\Models\Project::PROGRAM_TYPES))],
+            'program_type' => ['required', 'string', Rule::in(array_keys(Project::PROGRAM_TYPES))],
             'category' => ['required', 'string', 'max:255'],
             'partner_name' => ['required', 'string', 'max:255'],
             'live_url' => ['nullable', 'url', 'max:255'],

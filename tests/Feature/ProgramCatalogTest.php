@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProgramCatalogTest extends TestCase
@@ -140,7 +142,7 @@ class ProgramCatalogTest extends TestCase
 
     public function test_admin_can_store_multiple_supervisors_and_display_them(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('public');
+        Storage::fake('public');
         $admin = User::factory()->create(['role' => 'superadmin']);
 
         $this->actingAs($admin)->post(route('apanel.projects.store'), [
@@ -155,7 +157,7 @@ class ProgramCatalogTest extends TestCase
                 [
                     'name' => 'Dr. Hendra Wijaya, M.Kom.',
                     'title' => 'Dosen Pembimbing Utama',
-                    'photo' => \Illuminate\Http\UploadedFile::fake()->image('dosen1.jpg', 200, 200),
+                    'photo' => UploadedFile::fake()->image('dosen1.jpg', 200, 200),
                 ],
                 [
                     'name' => 'Siti Aminah, M.T.',
